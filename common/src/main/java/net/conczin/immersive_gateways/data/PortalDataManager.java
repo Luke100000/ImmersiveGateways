@@ -25,8 +25,10 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.dimension.DimensionType;
+import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.RandomSupport;
 import net.minecraft.world.level.levelgen.ThreadSafeLegacyRandomSource;
+import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
@@ -237,14 +239,16 @@ public class PortalDataManager {
         Holder<Structure> selected = structures.get(random.nextInt(structures.size()));
         Structure structure = selected.value();
         ChunkGenerator chunkgenerator = level.getChunkSource().getGenerator();
+        RandomState randomState = level.getChunkSource().randomState();
         StructureStart structureStart = structure.generate(
                 selected,
                 level.dimension(),
                 level.registryAccess(),
                 chunkgenerator,
                 chunkgenerator.getBiomeSource(),
-                level.getChunkSource().randomState(),
-                level.getStructureManager(),
+                randomState.createClimateSampler(SamplerContext.EMPTY_UNCACHED),
+                randomState,
+                level.getStructureTemplateManager(),
                 level.getSeed(),
                 ChunkPos.containing(pos),
                 0,
@@ -297,7 +301,7 @@ public class PortalDataManager {
 
     private static boolean overlapsExistingStructure(ServerLevel level, BoundingBox box) {
         return Utils.getChunksInBoundingBox(box).anyMatch(chunkPos ->
-                level.structureManager().startsForStructure(chunkPos, structure -> true).stream()
+                level.structureManager().startsForStructure(chunkPos.x(), chunkPos.z(), structure -> true).stream()
                         .anyMatch(start -> start.getPieces().stream()
                                 .anyMatch(piece -> piece.getBoundingBox().intersects(box))));
     }

@@ -109,7 +109,7 @@ public class GatewayBlockEntityRenderer implements BlockEntityRenderer<GatewayBl
                 position.y - blockPos.getY() + offset.y,
                 position.z - blockPos.getZ() + offset.z
         );
-        poseStack.mulPose(rotation);
+        poseStack.rotate(rotation);
         poseStack.scale(size, size, size);
 
         if (IrisCompat.isShaderPackInUse()) {

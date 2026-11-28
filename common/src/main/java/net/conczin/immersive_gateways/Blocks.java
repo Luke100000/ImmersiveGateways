@@ -15,7 +15,7 @@ public interface Blocks {
             .noLootTable()
             .sound(SoundType.GLASS)
             .lightLevel((blockStatex) -> 11)
-            .pushReaction(PushReaction.BLOCK));
+            .pushReaction(PushReaction.IMMOVEABLE));
 
 
     static BlockBehaviour.Properties baseProps() {

@@ -276,7 +276,7 @@ public class GatewayBlockEntity extends BlockEntity {
 
             // Reset velocity for players to prevent rubberbanding
             if (entity instanceof ServerPlayer player) {
-                player.hurtMarked = true;
+                player.syncVelocity = true;
             }
         }
     }
