@@ -1,3 +1,10 @@
+# 0.0.8
+
+* Fixed waterlogged blocks in structures (1.21.1+)
+* Fixed trees being cut in half by generated gateways
+* Gateways no longer generate into other structures
+* Fixed ice and jungle gateway weird generation
+
 # 0.0.7
 
 * Added `generatePortalsAutomatically` command and config to toggle automatic portal generation
