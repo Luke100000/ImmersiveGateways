@@ -239,6 +239,11 @@ public class PortalDataManager {
                         chunkPos
                 ));
             });
+
+            onServer(level, () -> {
+                Utils.updateBoxSurroundings(level, boundingbox);
+                return null;
+            });
             return findBlockInArea(level, boundingbox);
         }
         return null;

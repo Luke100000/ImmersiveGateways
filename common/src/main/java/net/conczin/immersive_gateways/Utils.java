@@ -1,7 +1,10 @@
 package net.conczin.immersive_gateways;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import org.joml.Vector3f;
 
@@ -16,6 +19,14 @@ public class Utils {
         Vector3f term3 = new Vector3f(p2).mul(f * f);
 
         return term1.add(term2).add(term3);
+    }
+
+    public static void updateBoxSurroundings(ServerLevel level, BoundingBox box) {
+        BlockPos.betweenClosedStream(box)
+                .filter(pos -> pos.getX() == box.minX() || pos.getX() == box.maxX()
+                               || pos.getY() == box.minY() || pos.getY() == box.maxY()
+                               || pos.getZ() == box.minZ() || pos.getZ() == box.maxZ())
+                .forEach(pos -> level.getBlockState(pos).updateNeighbourShapes(level, pos, Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS));
     }
 
     public static Stream<ChunkPos> getChunksInBoundingBox(BoundingBox box) {
