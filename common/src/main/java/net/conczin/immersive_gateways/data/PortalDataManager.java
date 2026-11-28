@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.conczin.immersive_gateways.Blocks;
 import net.conczin.immersive_gateways.Common;
+import net.conczin.immersive_gateways.TreeCleaner;
 import net.conczin.immersive_gateways.Utils;
 import net.conczin.immersive_gateways.compat.StructurifyCompat;
 import net.conczin.immersive_gateways.config.Config;
@@ -166,7 +167,7 @@ public class PortalDataManager {
         state.add(pair);
     }
 
-    public static BlockPos placeStructure(ServerLevel level, BlockPos pos, boolean useFallback, boolean checkInhabitedTime, boolean checkWorldBorder) {
+    public static BlockPos placeStructure(ServerLevel level, BlockPos pos, boolean useFallback, boolean protectExisting, boolean checkWorldBorder) {
         Registry<Structure> registry = level.registryAccess().lookup(Registries.STRUCTURE).orElse(null);
         if (registry == null) {
             return null;
@@ -184,7 +185,7 @@ public class PortalDataManager {
 
         // Prevent nuking player builds
         ChunkAccess chunk = getChunkWithRetry(level, pos);
-        if (checkInhabitedTime && chunk.getInhabitedTime() > MAX_INHABITED_TIME) {
+        if (protectExisting && chunk.getInhabitedTime() > MAX_INHABITED_TIME) {
             return null;
         }
 
@@ -252,8 +253,20 @@ public class PortalDataManager {
         // Generate
         if (structureStart.isValid()) {
             BoundingBox boundingbox = structureStart.getBoundingBox();
+            Utils.getChunksInBoundingBox(boundingbox.inflatedBy(1)).forEach(chunkPos -> getChunkWithRetry(level, chunkPos));
+
+            // Prevent overwriting other structures
+            if (protectExisting && onServer(level, () -> overlapsExistingStructure(level, boundingbox))) {
+                return null;
+            }
+
+            // Remove trees that would be cut off by the structure
+            onServer(level, () -> {
+                TreeCleaner.clear(level, boundingbox);
+                return null;
+            });
+
             Utils.getChunksInBoundingBox(boundingbox).forEach((chunkPos) -> {
-                getChunkWithRetry(level, chunkPos);
                 level.getServer().executeBlocking(() -> structureStart.placeInChunk(
                         level,
                         level.structureManager(),
@@ -270,9 +283,21 @@ public class PortalDataManager {
                         chunkPos
                 ));
             });
+
+            onServer(level, () -> {
+                Utils.updateBoxSurroundings(level, boundingbox);
+                return null;
+            });
             return findBlockInArea(level, boundingbox);
         }
         return null;
+    }
+
+    private static boolean overlapsExistingStructure(ServerLevel level, BoundingBox box) {
+        return Utils.getChunksInBoundingBox(box).anyMatch(chunkPos ->
+                level.structureManager().startsForStructure(chunkPos, structure -> true).stream()
+                        .anyMatch(start -> start.getPieces().stream()
+                                .anyMatch(piece -> piece.getBoundingBox().intersects(box))));
     }
 
     /**
